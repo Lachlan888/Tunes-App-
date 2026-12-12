@@ -1,6 +1,5 @@
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
-import type { ReactNode } from "react"
 import PieceCommentsSection from "@/components/library/PieceCommentsSection"
 import PieceLoreSection from "@/components/library/PieceLoreSection"
 import TuneDetailHeaderActions from "@/components/library/TuneDetailHeaderActions"
@@ -9,7 +8,6 @@ import TuneDetailViewNav from "@/components/library/TuneDetailViewNav"
 import TunePrivateNotesSection from "@/components/library/TunePrivateNotesSection"
 import TunePracticeHistorySection from "@/components/practice-diary/TunePracticeHistorySection"
 import TuneIdentity from "@/components/tunes/TuneIdentity"
-import SectionHeader from "@/components/ui/SectionHeader"
 import StatusMark from "@/components/ui/StatusMark"
 import { upsertUserPieceNotes } from "@/lib/actions/user-piece-metadata"
 import type {
@@ -58,78 +56,6 @@ type PiecePageProps = {
   }>
 }
 
-const panelClassName =
-  "border-t border-hairline py-6"
-
-function splitAliases(value: string | null | undefined) {
-  return (value ?? "")
-    .split(/[;,|]/)
-    .map((alias) => alias.trim())
-    .filter(Boolean)
-}
-
-function getAliases(data: TuneDetailLoadedData) {
-  const title = data.typedPiece.title.toLocaleLowerCase()
-  const candidates = [
-    ...splitAliases(data.typedPiece.alternate_titles),
-    ...data.typedPieceLoreEntries
-      .filter((entry) => entry.category === "alternate_title")
-      .map((entry) => entry.entry_text.trim()),
-  ]
-
-  return Array.from(
-    new Map(
-      candidates
-        .filter((alias) => alias && alias.toLocaleLowerCase() !== title)
-        .map((alias) => [alias.toLocaleLowerCase(), alias])
-    ).values()
-  )
-}
-
-function getSourceDetails(data: TuneDetailLoadedData) {
-  if (data.composerProfile) {
-    const name =
-      data.composerProfile.display_name ||
-      data.composerProfile.username ||
-      data.typedPiece.composer ||
-      "Linked contributor"
-
-    return {
-      source: name,
-      confidence: "Linked contributor",
-      detail: "The catalogue attribution is linked to a Tunes App profile.",
-    }
-  }
-
-  if (data.typedPiece.composer) {
-    return {
-      source: data.typedPiece.composer,
-      confidence: "Unverified catalogue attribution",
-      detail: "This text attribution is not linked to a contributor profile.",
-    }
-  }
-
-  const communitySource = data.typedPieceLoreEntries.find(
-    (entry) => entry.category === "informant" || entry.category === "collector"
-  )
-
-  if (communitySource) {
-    const sourceKind =
-      communitySource.category === "collector" ? "collector" : "informant"
-    return {
-      source: `Community ${sourceKind} note`,
-      confidence: "Community supplied",
-      detail: `${communitySource.entry_text} This source is recorded in community lore and has not been independently verified.`,
-    }
-  }
-
-  return {
-    source: "Source not recorded",
-    confidence: "Confidence unknown",
-    detail: "No composer, informant, or collector is attached to this tune yet.",
-  }
-}
-
 function getPersonalState(data: TuneDetailLoadedData) {
   if (data.typedUserPiece) {
     return {
@@ -149,15 +75,6 @@ function formatDate(value: string | null | undefined) {
     year: "numeric",
     timeZone: APP_TIME_ZONE,
   }).format(new Date(value))
-}
-
-function DetailValue({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0 border-b border-hairline py-3 last:border-b-0">
-      <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-text-muted">{label}</dt>
-      <dd className="mt-1 break-words text-sm leading-6 text-text-primary">{children}</dd>
-    </div>
-  )
 }
 
 function AttributionName({ person }: { person: AttributionPerson }) {
@@ -183,13 +100,11 @@ const contributionFieldLabels = {
 
 function TuneAttributionSummary({ data }: { data: TuneDetailLoadedData }) {
   const { creator, contributions } = data.pieceAttribution
+  if (!creator && contributions.length === 0) return null
 
   return (
     <div className="mt-4 border-t border-hairline pt-4 text-xs leading-5 text-text-muted">
-      <p>
-        Added by {creator ? <AttributionName person={creator} /> : "creator not recorded"}.
-        {" "}Catalogue contribution credit is separate from composer or source attribution.
-      </p>
+      {creator ? <p>Added by <AttributionName person={creator} />.</p> : null}
       {contributions.length > 0 ? (
         <details className="mt-2">
           <summary className="cursor-pointer font-semibold text-text-primary">
@@ -232,44 +147,44 @@ function PublicListAppearances({ publicLists }: { publicLists: PublicTuneListSum
   ) : null
 }
 
-function CommunitySummary({ data }: { data: TuneDetailLoadedData }) {
-  const sourceEntries = data.typedPieceLoreEntries.filter((entry) => entry.category === "informant" || entry.category === "collector" || entry.category === "region" || entry.category === "story_folklore_note")
-  const recentComments = data.typedPieceComments.slice(0, 3)
-
-  return (
-    <div className="mt-5 grid gap-5 lg:grid-cols-2">
-      <div className="border-t border-hairline py-4">
-        <h3 className="font-semibold text-text-primary">Community sources</h3><p className="mt-1 text-sm text-text-muted">Contributor supplied · not independently verified</p>
-        {sourceEntries.length > 0 ? <ul className="mt-4 space-y-3">{sourceEntries.map((entry) => <li key={entry.id} className="border-t border-hairline pt-3 first:border-t-0 first:pt-0"><p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">{entry.category.replaceAll("_", " ")}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-text-primary">{entry.entry_text}</p><p className="mt-1 text-xs text-text-muted">Added by {data.profileMap[entry.user_id]?.displayName || "Unknown player"}</p></li>)}</ul> : <p className="mt-4 text-sm text-text-muted">No source or folklore entries yet.</p>}
-      </div>
-      <div className="border-t border-hairline py-4">
-        <h3 className="font-semibold text-text-primary">Recent discussion</h3>
-        {recentComments.length > 0 ? <ul className="mt-4 space-y-3">{recentComments.map((comment) => <li key={comment.id} className="border-t border-hairline pt-3 first:border-t-0 first:pt-0"><p className="line-clamp-3 whitespace-pre-wrap break-words text-sm leading-6 text-text-primary">{comment.body}</p><p className="mt-1 text-xs text-text-muted">{data.profileMap[comment.user_id]?.displayName || "Unknown player"} · {formatDate(comment.created_at)}</p></li>)}</ul> : <p className="mt-4 text-sm text-text-muted">No comments yet.</p>}
-      </div>
-    </div>
-  )
-}
-
-function CatalogueContext({ data, aliases }: { data: TuneDetailLoadedData; aliases: string[] }) {
-  const source = getSourceDetails(data)
-  const relatedTunes = data.typedPieceLoreEntries.filter((entry) => entry.category === "tune_family")
+function CatalogueContext({ data }: { data: TuneDetailLoadedData }) {
+  const sourceLabels: Record<string, string> = {
+    informant: "Source",
+    collector: "Collector",
+    region: "Region",
+  }
+  const sourceDetails = data.typedPieceLoreEntries
+    .filter((entry) => Object.hasOwn(sourceLabels, entry.category))
+    .map((entry) => ({
+      id: entry.id,
+      label: sourceLabels[entry.category],
+      value: entry.entry_text,
+      contributor: data.profileMap[entry.user_id]?.displayName ?? null,
+    }))
+  const composerDisplayValue = data.composerProfile
+    ? data.composerProfile.display_name || data.composerProfile.username || data.typedPiece.composer
+    : data.typedPiece.composer
 
   return (
     <div className="space-y-5">
       <section id="catalogue" className="py-6">
-        <SectionHeader title="Catalogue" />
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div className="py-4"><h3 className="font-semibold text-text-primary">Provenance</h3><dl className="mt-2"><DetailValue label="Source">{source.source}</DetailValue><DetailValue label="Confidence">{source.confidence}</DetailValue><DetailValue label="Basis">{source.detail}</DetailValue></dl><TuneAttributionSummary data={data} /></div>
-          <TuneInlineDetails piece={data.typedPiece} styleOptions={data.styleOptions} currentUserRole={data.currentUserRole} composerDisplayValue={data.composerProfile ? source.source : data.typedPiece.composer} />
-        </div>
-        <div className="mt-5 border-t border-hairline pt-4"><h3 className="font-semibold text-text-primary">Catalogue context</h3><dl className="mt-2"><DetailValue label="Aliases">{aliases.length > 0 ? aliases.join(" · ") : "No aliases recorded"}</DetailValue><DetailValue label="Related tunes">{relatedTunes.length > 0 ? relatedTunes.map((entry) => entry.entry_text).join(" · ") : "No tune-family links recorded"}</DetailValue><DetailValue label="Catalogue record">#{data.pieceId} · added {formatDate(data.typedPiece.created_at)}</DetailValue></dl></div>
-        <div id="community" className="mt-5 border-t border-hairline pt-5"><h3 className="font-semibold text-text-primary">Community</h3><PublicListAppearances publicLists={data.typedPublicTuneLists} /><CommunitySummary data={data} /></div>
+        <TuneInlineDetails piece={data.typedPiece} styleOptions={data.styleOptions}
+          composerDisplayValue={composerDisplayValue} sourceDetails={sourceDetails}>
+          <TuneAttributionSummary data={data} />
+        </TuneInlineDetails>
+        {data.typedPublicTuneLists.length > 0 ? (
+          <div className="mt-5 border-t border-hairline pt-5">
+            <h3 className="font-semibold text-text-primary">In public lists</h3>
+            <PublicListAppearances publicLists={data.typedPublicTuneLists} />
+          </div>
+        ) : null}
       </section>
-      <details className={panelClassName}>
-        <summary className="cursor-pointer text-sm font-semibold text-text-primary">Contribute lore or join the discussion</summary>
-        <p className="mt-2 text-sm leading-6 text-text-muted">Contributions are public and keep their author attribution.</p>
-        <div className="mt-5 grid gap-5 lg:grid-cols-2"><PieceLoreSection pieceId={data.pieceId} loreEntries={data.typedPieceLoreEntries} profileMap={data.profileMap} currentUserId={data.user.id} currentUserRole={data.currentUserRole} /><PieceCommentsSection pieceId={data.pieceId} comments={data.typedPieceComments} profileMap={data.profileMap} currentUserId={data.user.id} /></div>
-      </details>
+      <div id="community" className="grid gap-5 lg:grid-cols-2">
+        <PieceLoreSection pieceId={data.pieceId} loreEntries={data.typedPieceLoreEntries}
+          profileMap={data.profileMap} currentUserId={data.user.id} currentUserRole={data.currentUserRole} />
+        <PieceCommentsSection pieceId={data.pieceId} comments={data.typedPieceComments}
+          profileMap={data.profileMap} currentUserId={data.user.id} />
+      </div>
     </div>
   )
 }
@@ -285,8 +200,8 @@ function MyPracticeHistoryView({ data, redirectTo }: { data: TuneDetailLoadedDat
   </div>
 }
 
-function InfoView({ data, aliases }: { data: TuneDetailLoadedData; aliases: string[] }) {
-  return <CatalogueContext data={data} aliases={aliases} />
+function InfoView({ data }: { data: TuneDetailLoadedData }) {
+  return <CatalogueContext data={data} />
 }
 
 export default async function PiecePage({ params, searchParams }: PiecePageProps) {
@@ -309,7 +224,6 @@ export default async function PiecePage({ params, searchParams }: PiecePageProps
   }
 
   const redirectTo = getTuneDetailHref(tuneDetail.pieceId, activeView)
-  const aliases = getAliases(tuneDetail)
   const statusMessage = getTuneDetailStatusMessage({
     editRequest: getSingleSearchParamValue(resolvedSearchParams?.edit_request), commentReport: getSingleSearchParamValue(resolvedSearchParams?.comment_report), loreReport: getSingleSearchParamValue(resolvedSearchParams?.lore_report), lore: getSingleSearchParamValue(resolvedSearchParams?.lore), moderatorEdit: getSingleSearchParamValue(resolvedSearchParams?.moderator_edit), referenceUrl: getSingleSearchParamValue(resolvedSearchParams?.reference_url), preferredReference: getSingleSearchParamValue(resolvedSearchParams?.preferred_reference), mediaLink: getSingleSearchParamValue(resolvedSearchParams?.media_link), diary: getSingleSearchParamValue(resolvedSearchParams?.diary), loop: getSingleSearchParamValue(resolvedSearchParams?.loop), listAdd: getSingleSearchParamValue(resolvedSearchParams?.list_add), createTune: getSingleSearchParamValue(resolvedSearchParams?.create_tune),
   })
@@ -321,7 +235,7 @@ export default async function PiecePage({ params, searchParams }: PiecePageProps
       <div className="mt-3"><TuneHeader data={tuneDetail} redirectTo={redirectTo} /></div>
       <div className="mt-4"><TuneDetailViewNav pieceId={tuneDetail.pieceId} activeView={activeView} /></div>
       <div className="mt-5 min-w-0">
-        {activeView === "history" ? <MyPracticeHistoryView data={tuneDetail} redirectTo={redirectTo} /> : <InfoView data={tuneDetail} aliases={aliases} />}
+        {activeView === "history" ? <MyPracticeHistoryView data={tuneDetail} redirectTo={redirectTo} /> : <InfoView data={tuneDetail} />}
       </div>
     </main>
   )

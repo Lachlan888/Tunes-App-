@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useState } from "react"
+import { useActionState, useState, type ReactNode } from "react"
 import SubmitButton from "@/components/SubmitButton"
 import { buttonStyles, joinClasses } from "@/components/ui/buttonStyles"
 import {
@@ -13,7 +13,7 @@ import {
   TIME_SIGNATURE_PATTERN,
 } from "@/lib/music/time-signatures"
 import type { PieceContributionField } from "@/lib/pieces/contribution-policy"
-import type { Piece, StyleOption, UserRole } from "@/lib/types"
+import type { Piece, StyleOption } from "@/lib/types"
 
 type InlineField = {
   field: PieceContributionField
@@ -169,41 +169,44 @@ function InlineEditor({
 export default function TuneInlineDetails({
   piece,
   styleOptions,
-  currentUserRole,
   composerDisplayValue,
+  sourceDetails = [],
+  children,
 }: {
   piece: Piece
   styleOptions: StyleOption[]
-  currentUserRole: UserRole
   composerDisplayValue?: string | null
+  sourceDetails?: Array<{ id: number; label: string; value: string; contributor: string | null }>
+  children?: ReactNode
 }) {
   const details: InlineField[] = [
     { field: "key", label: "Key", value: piece.key },
     { field: "style", label: "Style", value: piece.style },
     { field: "time_signature", label: "Time signature", value: piece.time_signature },
-    { field: "composer", label: "Composer or source", value: composerDisplayValue ?? piece.composer },
+    { field: "composer", label: "Composer", value: composerDisplayValue ?? piece.composer },
   ]
-  const isModerator = currentUserRole === "moderator" || currentUserRole === "admin"
 
   return (
-    <div className="py-4">
-      <h3 className="font-semibold text-text-primary">Tune details</h3>
-      <p className="mt-1 text-sm leading-6 text-text-muted">
-        Missing shared details can be filled once. Saving never replaces an existing value.
-      </p>
-      <dl className="mt-2">
+    <div>
+      <h2 className="text-xl font-bold tracking-tight text-text-primary">Tune details</h2>
+      <dl className="mt-2 grid gap-x-6 md:grid-cols-2">
         {details.map((detail) => (
           <div key={detail.field} className="border-b border-hairline py-3 last:border-b-0">
             <dt className="text-xs font-semibold text-text-muted">{detail.label}</dt>
             <dd className="mt-1"><InlineEditor detail={detail} pieceId={piece.id} styleOptions={styleOptions} /></dd>
           </div>
         ))}
+        {sourceDetails.map((detail) => (
+          <div key={`source-${detail.id}`} className="min-w-0 border-b border-hairline py-3 last:border-b-0">
+            <dt className="text-xs font-semibold text-text-muted">{detail.label}</dt>
+            <dd className="mt-1 whitespace-pre-wrap break-words text-sm text-text-primary">
+              {detail.value}
+              {detail.contributor ? <p className="mt-1 text-xs text-text-muted">Added by {detail.contributor}</p> : null}
+            </dd>
+          </div>
+        ))}
       </dl>
-      {isModerator ? (
-        <p className="mt-3 border-t border-hairline pt-3 text-xs leading-5 text-text-muted">
-          Need to correct a populated field? Use Tune actions → Manage tune → Edit shared tune details; corrections are logged.
-        </p>
-      ) : null}
+      {children}
     </div>
   )
 }
