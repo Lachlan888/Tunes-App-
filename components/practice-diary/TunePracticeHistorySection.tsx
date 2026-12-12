@@ -41,9 +41,9 @@ export default function TunePracticeHistorySection({
   showStage,
 }: TunePracticeHistorySectionProps) {
   return (
-    <section className="border-t border-hairline py-6">
+    <section className="py-6">
       <h2 className="text-xl font-bold tracking-tight text-text-primary">
-        Practice history
+        My practice history
       </h2>
 
       <p className="mt-3 text-sm leading-6 text-muted-foreground">

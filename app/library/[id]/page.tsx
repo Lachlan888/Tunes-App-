@@ -208,13 +208,11 @@ function TuneAttributionSummary({ data }: { data: TuneDetailLoadedData }) {
   )
 }
 
-function TuneHeader({ data, aliases, redirectTo }: { data: TuneDetailLoadedData; aliases: string[]; redirectTo: string }) {
-  const personalState = getPersonalState(data)
-
+function TuneHeader({ data, redirectTo }: { data: TuneDetailLoadedData; redirectTo: string }) {
   return (
-    <header className="border-b border-hairline pb-6">
+    <header>
       <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <TuneIdentity id={data.pieceId} title={data.typedPiece.title} alternateTitles={aliases.join("; ")} tuneType={data.typedPiece.type} style={data.typedPiece.style} tuneKey={data.typedPiece.key} personalState={personalState ? <StatusMark tone={personalState.tone}>{personalState.label}</StatusMark> : null} className="min-w-0 flex-1" headingLevel="h1" linkTitle={false} headingClassName="break-words font-sans text-4xl font-bold leading-[1.04] tracking-tight text-text-primary sm:text-5xl md:text-6xl" />
+        <TuneIdentity id={data.pieceId} title={data.typedPiece.title} className="min-w-0 flex-1" headingLevel="h1" linkTitle={false} headingClassName="break-words font-sans text-4xl font-bold leading-[1.04] tracking-tight text-text-primary sm:text-5xl md:text-6xl" />
         <TuneDetailHeaderActions data={data} redirectTo={redirectTo} referenceHref={getReferencePracticeHref(data.pieceId)} />
       </div>
     </header>
@@ -258,7 +256,7 @@ function CatalogueContext({ data, aliases }: { data: TuneDetailLoadedData; alias
 
   return (
     <div className="space-y-5">
-      <section id="catalogue" className={panelClassName}>
+      <section id="catalogue" className="py-6">
         <SectionHeader title="Catalogue" />
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="py-4"><h3 className="font-semibold text-text-primary">Provenance</h3><dl className="mt-2"><DetailValue label="Source">{source.source}</DetailValue><DetailValue label="Confidence">{source.confidence}</DetailValue><DetailValue label="Basis">{source.detail}</DetailValue></dl><TuneAttributionSummary data={data} /></div>
@@ -276,15 +274,19 @@ function CatalogueContext({ data, aliases }: { data: TuneDetailLoadedData; alias
   )
 }
 
-function InfoView({ data, aliases, redirectTo }: { data: TuneDetailLoadedData; aliases: string[]; redirectTo: string }) {
-  const hasHistory = data.typedPracticeNotes.length > 0 || data.typedReviewHistory.length > 0
-  return <div id="practice" className="min-w-0 space-y-4">
-    <div className={`grid gap-5 ${hasHistory ? "lg:grid-cols-2" : "max-w-prose"}`}>
+function MyPracticeHistoryView({ data, redirectTo }: { data: TuneDetailLoadedData; redirectTo: string }) {
+  const personalState = getPersonalState(data)
+  return <div id="practice" className="min-w-0">
+    {personalState ? <StatusMark tone={personalState.tone}>{personalState.label}</StatusMark> : null}
+    <div className="grid gap-5 lg:grid-cols-2">
       <TunePrivateNotesSection pieceId={data.pieceId} redirectTo={redirectTo} userPieceMetadata={data.typedUserPieceMetadata} upsertUserPieceNotes={upsertUserPieceNotes} showTopRule={false} />
-      {hasHistory ? <TunePracticeHistorySection notes={data.typedPracticeNotes} reviews={data.typedReviewHistory} showStage={Boolean(data.typedUserPiece)} /> : null}
+      <TunePracticeHistorySection notes={data.typedPracticeNotes} reviews={data.typedReviewHistory} showStage={Boolean(data.typedUserPiece)} />
     </div>
-    <CatalogueContext data={data} aliases={aliases} />
   </div>
+}
+
+function InfoView({ data, aliases }: { data: TuneDetailLoadedData; aliases: string[] }) {
+  return <CatalogueContext data={data} aliases={aliases} />
 }
 
 export default async function PiecePage({ params, searchParams }: PiecePageProps) {
@@ -303,7 +305,7 @@ export default async function PiecePage({ params, searchParams }: PiecePageProps
     for (const [key, value] of Object.entries(resolvedSearchParams ?? {})) {
       if (key !== "view" && value != null) params.set(key, Array.isArray(value) ? value[0] : value)
     }
-    redirect(`${getTuneDetailHref(tuneDetail.pieceId, "info")}${params.size ? `?${params}` : ""}${getLegacyTuneDetailHash(resolvedSearchParams?.view)}`)
+    redirect(`${getTuneDetailHref(tuneDetail.pieceId, activeView)}${params.size ? `${activeView === "history" ? "&" : "?"}${params}` : ""}${getLegacyTuneDetailHash(resolvedSearchParams?.view)}`)
   }
 
   const redirectTo = getTuneDetailHref(tuneDetail.pieceId, activeView)
@@ -316,10 +318,10 @@ export default async function PiecePage({ params, searchParams }: PiecePageProps
     <main className="mx-auto w-full max-w-[1500px] px-4 py-5 text-text-primary sm:px-6 sm:py-8">
       <Link href="/library" className="inline-flex min-h-11 items-center text-sm font-semibold text-text-muted underline underline-offset-4 hover:text-text-primary">Back to Tunes</Link>
       {statusMessage ? <div className="mt-3 border-t border-hairline py-4 text-sm font-medium text-text-primary">{statusMessage}</div> : null}
-      <div className="mt-3"><TuneHeader data={tuneDetail} aliases={aliases} redirectTo={redirectTo} /></div>
+      <div className="mt-3"><TuneHeader data={tuneDetail} redirectTo={redirectTo} /></div>
       <div className="mt-4"><TuneDetailViewNav pieceId={tuneDetail.pieceId} activeView={activeView} /></div>
       <div className="mt-5 min-w-0">
-        <InfoView data={tuneDetail} aliases={aliases} redirectTo={redirectTo} />
+        {activeView === "history" ? <MyPracticeHistoryView data={tuneDetail} redirectTo={redirectTo} /> : <InfoView data={tuneDetail} aliases={aliases} />}
       </div>
     </main>
   )

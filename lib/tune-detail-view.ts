@@ -1,4 +1,4 @@
-export const TUNE_DETAIL_VIEWS = ["info", "reference"] as const
+export const TUNE_DETAIL_VIEWS = ["history", "info", "reference"] as const
 
 export type TuneDetailView = (typeof TUNE_DETAIL_VIEWS)[number]
 export type TuneDetailSearchParam = string | string[] | undefined
@@ -8,6 +8,7 @@ export function resolveTuneDetailView(
 ): TuneDetailView {
   const candidate = Array.isArray(value) ? value[0] : value
 
+  if (candidate === "history" || candidate === "practice") return "history"
   return candidate === "reference" ? "reference" : "info"
 }
 
@@ -26,5 +27,6 @@ export function getLegacyTuneDetailHash(value: TuneDetailSearchParam) {
 
 export function getTuneDetailHref(pieceId: number, view: TuneDetailView) {
   if (view === "reference") return `/library/${pieceId}/reference-media`
+  if (view === "history") return `/library/${pieceId}?view=history`
   return `/library/${pieceId}`
 }

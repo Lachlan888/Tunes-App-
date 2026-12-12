@@ -7,10 +7,13 @@ import {
   resolveTuneDetailView,
 } from "../lib/tune-detail-view.ts"
 
-test("tune detail has Info and Reference with legacy views redirected to Info", () => {
+test("tune detail has separate history, Info and Reference routes", () => {
   assert.equal(resolveTuneDetailView(undefined), "info")
   assert.equal(resolveTuneDetailView("info"), "info")
-  assert.equal(resolveTuneDetailView("practice"), "info")
+  assert.equal(resolveTuneDetailView("history"), "history")
+  assert.equal(resolveTuneDetailView(["history", "info"]), "history")
+  assert.equal(getTuneDetailHref(42, "history"), "/library/42?view=history")
+  assert.equal(resolveTuneDetailView("practice"), "history")
   assert.equal(resolveTuneDetailView("reference"), "reference")
   assert.equal(resolveTuneDetailView("about"), "info")
   assert.equal(resolveTuneDetailView(["about", "reference"]), "info")
@@ -25,7 +28,7 @@ test("tune detail has Info and Reference with legacy views redirected to Info", 
   assert.equal(getLegacyTuneDetailHash("overview"), "")
 })
 
-test("the tune identity and two views use one header action menu", () => {
+test("the tune identity and three views use one header action menu", () => {
   const page = readFileSync(
     new URL("../app/library/[id]/page.tsx", import.meta.url),
     "utf8"
@@ -49,6 +52,17 @@ test("the tune identity and two views use one header action menu", () => {
   assert.match(page, /Already in practice/)
   assert.doesNotMatch(navigation, /label: "Overview"/)
   assert.doesNotMatch(navigation, /label: "Community"/)
+  assert.match(navigation, /label: "My practice history"/)
+  assert.match(navigation, /buttonStyles.primary : buttonStyles.secondary/)
+  assert.doesNotMatch(navigation, /border-b|border-t|border-y/)
+  assert.match(page, /activeView === "history" \? <MyPracticeHistoryView/)
+  const historyView = page.slice(page.indexOf("function MyPracticeHistoryView"), page.indexOf("function InfoView"))
+  const infoView = page.slice(page.indexOf("function InfoView"), page.indexOf("export default async"))
+  assert.match(historyView, /TunePrivateNotesSection/)
+  assert.match(historyView, /TunePracticeHistorySection/)
+  assert.doesNotMatch(historyView, /CatalogueContext/)
+  assert.match(infoView, /CatalogueContext/)
+  assert.doesNotMatch(infoView, /TunePrivateNotesSection|TunePracticeHistorySection/)
   assert.match(navigation, /label: "Info"/)
   assert.match(navigation, /label: "Reference"/)
   assert.doesNotMatch(navigation, /label: "About"/)
@@ -149,7 +163,7 @@ test("view-scoped loading keeps shared identity data stable", () => {
   )
 
   assert.match(loader, /needsComments = scope === "info"/)
-  assert.match(loader, /needsPracticeHistory = scope === "info"/)
+  assert.match(loader, /needsPracticeHistory = scope === "history"/)
   assert.match(loader, /loadTuneLinks/)
   assert.match(practiceHistory, /typedReviewHistory/)
   assert.match(practiceHistory, /resulting_stage/)

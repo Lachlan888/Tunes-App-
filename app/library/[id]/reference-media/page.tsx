@@ -58,7 +58,7 @@ export default async function ReferenceMediaPage({
 
   return (
     <main className="mx-auto w-full max-w-[1500px] px-4 py-5 text-foreground sm:px-6 sm:py-8">
-      <header className="mb-8 min-w-0 border-b border-hairline pb-6">
+      <header className="mb-8 min-w-0">
         <Link
           href={returnTo ?? `/library/${tuneDetail.pieceId}`}
           className="text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"

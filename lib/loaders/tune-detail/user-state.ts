@@ -47,7 +47,7 @@ export async function loadTuneUserState(
   practiceDiaryEnabled: boolean
 }> {
   const needsPublicLists = scope === "info"
-  const needsPracticeDiary = scope === "info"
+  const needsPracticeDiary = scope !== "reference"
 
   const [
     userPieceMetadataResult,

@@ -57,7 +57,7 @@ export async function loadTuneDetailData(
     await requireUserContext()
 
   const needsComments = scope === "info"
-  const needsPracticeHistory = scope === "info"
+  const needsPracticeHistory = scope === "history"
 
   const [
     coreResult,

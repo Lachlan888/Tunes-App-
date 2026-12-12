@@ -182,7 +182,6 @@ export default function TuneInlineDetails({
     { field: "style", label: "Style", value: piece.style },
     { field: "time_signature", label: "Time signature", value: piece.time_signature },
     { field: "composer", label: "Composer or source", value: composerDisplayValue ?? piece.composer },
-    { field: "reference_url", label: "Reference URL", value: piece.reference_url },
   ]
   const isModerator = currentUserRole === "moderator" || currentUserRole === "admin"
 

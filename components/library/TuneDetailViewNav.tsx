@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
-import { joinClasses } from "@/components/ui/buttonStyles"
+import { buttonStyles, joinClasses } from "@/components/ui/buttonStyles"
 import {
   getTuneDetailHref,
   type TuneDetailView,
@@ -12,6 +12,7 @@ import {
 export type { TuneDetailView } from "@/lib/tune-detail-view"
 
 const views: Array<{ value: TuneDetailView; label: string }> = [
+  { value: "history", label: "My practice history" },
   { value: "info", label: "Info" },
   { value: "reference", label: "Reference" },
 ]
@@ -27,46 +28,42 @@ export default function TuneDetailViewNav({
   const isPending = pendingTarget !== null && pendingTarget !== activeView
 
   return (
-    <nav aria-label="Tune detail views" className="pb-1">
-      <div className="grid grid-cols-2 border-b border-hairline">
-        {views.map((view) => {
-          const isActive = view.value === activeView
+    <nav aria-label="Tune detail views" className="flex flex-wrap items-center gap-3">
+      {views.map((view) => {
+        const isActive = view.value === activeView
 
-          return (
-            <Link
-              key={view.value}
-              href={getTuneDetailHref(pieceId, view.value)}
-              prefetch
-              aria-current={isActive ? "page" : undefined}
-              aria-disabled={isPending || isActive}
-              onClick={(event) => {
-                if (isActive || isPending) {
-                  event.preventDefault()
-                  return
-                }
-                setPendingTarget(view.value)
-                window.setTimeout(() => {
-                  setPendingTarget((current) =>
-                    current === view.value ? null : current
-                  )
-                }, 3000)
-              }}
-              className={joinClasses(
-                "inline-flex min-h-11 min-w-0 items-center justify-center gap-1 border-b-2 px-2 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] aria-disabled:cursor-wait aria-disabled:opacity-70 sm:gap-2 sm:px-3",
-                isActive
-                  ? "border-action-primary text-text-primary"
-                  : "border-transparent text-text-muted hover:text-text-primary"
-              )}
-            >
-              {isPending && pendingTarget === view.value ? (
-                <LoadingSpinner label={`Opening ${view.label}`} size="sm" decorative />
-              ) : null}
-              {view.label}
-            </Link>
-          )
-        })}
-
-      </div>
+        return (
+          <Link
+            key={view.value}
+            href={getTuneDetailHref(pieceId, view.value)}
+            prefetch
+            aria-current={isActive ? "page" : undefined}
+            aria-disabled={isPending || isActive}
+            onClick={(event) => {
+              if (isActive || isPending) {
+                event.preventDefault()
+                return
+              }
+              setPendingTarget(view.value)
+              window.setTimeout(() => {
+                setPendingTarget((current) =>
+                  current === view.value ? null : current
+                )
+              }, 3000)
+            }}
+            className={joinClasses(
+              isActive ? buttonStyles.primary : buttonStyles.secondary,
+              "!w-auto min-w-24",
+              isPending && "cursor-wait opacity-70"
+            )}
+          >
+            {isPending && pendingTarget === view.value ? (
+              <LoadingSpinner label={`Opening ${view.label}`} size="sm" decorative />
+            ) : null}
+            {view.label}
+          </Link>
+        )
+      })}
     </nav>
   )
 }

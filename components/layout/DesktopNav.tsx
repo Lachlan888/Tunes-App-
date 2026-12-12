@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
 import AccountMenu from "@/components/layout/AccountMenu"
 import {
   getPrimaryDestination,
@@ -50,14 +49,13 @@ export default function DesktopNav({
   canAccessDev,
   canManageFestivals,
 }: DesktopNavProps) {
-  const [pinned, setPinned] = useState(false)
   if (shellKind === "signed-out") return null
 
   const selectedDestination = getPrimaryDestination(pathname)
   const isFestivalManagementSelected = pathname === "/dev/festivals"
 
   return (
-    <aside data-desktop-nav data-pinned={pinned ? "true" : "false"} className="desktop-app-nav fixed inset-y-0 left-0 z-[300] hidden w-[4.75rem] overflow-x-hidden border-r border-hairline bg-surface-canvas md:flex md:flex-col">
+    <aside data-desktop-nav className="desktop-app-nav fixed inset-y-0 left-0 z-[300] hidden w-[4.75rem] overflow-x-hidden border-r border-hairline bg-surface-canvas md:flex md:flex-col">
       <Link
         href="/"
         aria-label="Tunes home"
@@ -67,10 +65,6 @@ export default function DesktopNav({
         <span className="desktop-brand-full hidden">Tunes</span>
       </Link>
 
-      <button type="button" aria-label={pinned ? "Unpin navigation" : "Pin navigation open"} aria-pressed={pinned} onClick={() => setPinned(value => !value)} className="desktop-nav-pin mx-2 mt-2 flex min-h-10 items-center justify-center gap-2 rounded-control border border-transparent text-xs font-semibold text-text-muted hover:border-hairline hover:bg-surface-note focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-        <Icon name="list" size={19} />
-        <span className="desktop-rail-label hidden"> {pinned ? "Unpin menu" : "Pin menu"} </span>
-      </button>
       <nav aria-label={shellKind === "internal" ? "Internal navigation" : "Primary navigation"} className="grid gap-0 p-2">
         {shellKind === "consumer"
           ? <>
