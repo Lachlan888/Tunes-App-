@@ -4,6 +4,7 @@ import ContextActionMenu, { type ContextAction } from "@/components/ui/ContextAc
 import { markAsKnown } from "@/lib/actions/known-pieces"
 import { removeFromPractice } from "@/lib/actions/user-pieces"
 import type { Piece } from "@/lib/types"
+import type { ReactNode } from "react"
 
 type LibraryTuneCardActionsProps = {
   piece: Piece
@@ -17,6 +18,9 @@ type LibraryTuneCardActionsProps = {
   referenceHref?: string
   showPersonalActions?: boolean
   extraActions?: ContextAction[]
+  triggerContent?: ReactNode
+  triggerClassName?: string
+  showOpenTune?: boolean
 }
 
 function tuneActionData(pieceId: number, redirectTo: string) {
@@ -38,9 +42,12 @@ export default function LibraryTuneCardActions({
   referenceHref,
   showPersonalActions = true,
   extraActions = [],
+  triggerContent,
+  triggerClassName,
+  showOpenTune = true,
 }: LibraryTuneCardActionsProps) {
   const actions: ContextAction[] = [
-    { id: "open", label: "Open tune", href: `/library/${piece.id}` },
+    ...(showOpenTune ? [{ id: "open", label: "Open tune", href: `/library/${piece.id}` }] : []),
     ...(onPreview ? [{ id: "preview", label: "Preview recording", onSelect: onPreview, completionMessage: null }] : []),
     ...(referenceHref ? [{ id: "reference", label: "Open Reference", href: referenceHref }] : []),
     ...(showPersonalActions ? [{ id: "list", label: "Add to List", onSelect: onOpenAddToList, completionMessage: null }] : []),
@@ -71,7 +78,7 @@ export default function LibraryTuneCardActions({
     label={`Actions for ${piece.title}`}
     title={piece.title}
     actions={actions}
-    triggerContent={piece.title}
-    triggerClassName="inline-flex min-h-11 max-w-full items-center break-words text-left text-base font-semibold leading-tight text-text-primary decoration-action-primary decoration-2 underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] md:text-lg"
+    triggerContent={triggerContent ?? piece.title}
+    triggerClassName={triggerClassName ?? "inline-flex min-h-11 max-w-full items-center break-words text-left text-base font-semibold leading-tight text-text-primary decoration-action-primary decoration-2 underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] md:text-lg"}
   />
 }

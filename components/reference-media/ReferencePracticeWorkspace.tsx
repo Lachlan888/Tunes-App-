@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation"
 import YouTubeLoopPlayer, {
   type ReferencePracticeView,
 } from "@/components/library/YouTubeLoopPlayer"
-import ReferencePracticeStrip from "@/components/reference-media/ReferencePracticeStrip"
 import ContextActionMenu, { type ContextAction } from "@/components/ui/ContextActionMenu"
 import MobileViewSwitcher from "@/components/ui/MobileViewSwitcher"
 import { buttonStyles, joinClasses } from "@/components/ui/buttonStyles"
@@ -21,9 +20,7 @@ import {
   type TuneMediaSource,
 } from "@/lib/tune-media"
 import type {
-  LearningList,
   Piece,
-  UserPiece,
 } from "@/lib/types"
 
 type ReferencePracticeWorkspaceProps = {
@@ -31,14 +28,7 @@ type ReferencePracticeWorkspaceProps = {
   mediaBundle: TuneMediaBundle
   initialSourceId: string | null
   requestedSourceId?: string | null
-  userPiece: UserPiece | null
-  learningLists: LearningList[] | null
-  learningListItems: Array<{ learning_list_id: number; piece_id: number }> | null
-  practiceDiaryEnabled: boolean
-  redirectTo: string
   currentUserId: string
-  startLearning: (formData: FormData) => Promise<void>
-  addToLearningList: (formData: FormData) => Promise<void>
 }
 
 const mediaTypes = [
@@ -297,15 +287,13 @@ export default function ReferencePracticeWorkspace({
   mediaBundle,
   initialSourceId,
   requestedSourceId,
-  userPiece,
-  learningLists,
-  learningListItems,
-  practiceDiaryEnabled,
-  redirectTo,
-  startLearning,
-  addToLearningList,
   currentUserId,
 }: ReferencePracticeWorkspaceProps) {
+  useEffect(() => {
+    document.documentElement.dataset.referencePractice = "active"
+    return () => { delete document.documentElement.dataset.referencePractice }
+  }, [])
+
   const router = useRouter()
   const searchParams = useSearchParams()
   const returnTo = searchParams.get("return_to")
@@ -344,23 +332,9 @@ export default function ReferencePracticeWorkspace({
     />
   )
 
-  const practiceStrip = (
-    <ReferencePracticeStrip
-      piece={piece}
-      userPiece={userPiece}
-      learningLists={learningLists}
-      learningListItems={learningListItems}
-      practiceDiaryEnabled={practiceDiaryEnabled}
-      redirectTo={redirectTo}
-      startLearning={startLearning}
-      addToLearningList={addToLearningList}
-    />
-  )
-
   if (!selectedSource?.isYouTube || !selectedSource.youtubeVideoId) {
     return (
       <>
-        {practiceStrip}
         <UnavailableWorkspace
           piece={piece}
           selectedSource={selectedSource}
@@ -372,7 +346,6 @@ export default function ReferencePracticeWorkspace({
 
   return (
     <>
-      {practiceStrip}
       <YouTubeLoopPlayer
         key={`${piece.id}:${selectedSource.youtubeVideoId}`}
         videoId={selectedSource.youtubeVideoId}

@@ -1,11 +1,10 @@
 import Link from "next/link"
-import { addToLearningList } from "@/lib/actions/lists"
-import { startLearning } from "@/lib/actions/user-pieces"
 import {
   getReferencePracticeHref,
   safeReferenceReturn,
 } from "@/lib/reference-media-routing"
 import ReferencePracticeWorkspace from "@/components/reference-media/ReferencePracticeWorkspace"
+import TuneDetailHeaderActions from "@/components/library/TuneDetailHeaderActions"
 import TuneDetailViewNav from "@/components/library/TuneDetailViewNav"
 import { buttonStyles } from "@/components/ui/buttonStyles"
 import { loadTuneDetailData } from "@/lib/loaders/tune-detail"
@@ -66,13 +65,14 @@ export default async function ReferenceMediaPage({
         >
           {returnTo?.startsWith("/review") ? "Back to Practice" : "Back to tune"}
         </Link>
-        <div className="mt-1 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
+        <div className="mt-1 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1">
             <h1 className="break-words font-sans text-4xl font-bold leading-[1.04] tracking-tight text-foreground sm:text-5xl md:text-6xl">
               {tuneDetail.typedPiece.title}
             </h1>
             {selectedSource ? <p className="mt-2 text-sm text-muted-foreground">{selectedSource.label}</p> : null}
           </div>
+          <TuneDetailHeaderActions data={tuneDetail} redirectTo={redirectTo} isReference />
         </div>
       </header>
 
@@ -83,14 +83,7 @@ export default async function ReferenceMediaPage({
         mediaBundle={tuneDetail.tuneMediaBundle}
         initialSourceId={selectedSource?.id ?? null}
         requestedSourceId={requestedSourceId}
-        userPiece={tuneDetail.typedUserPiece}
-        learningLists={tuneDetail.typedLearningLists}
-        learningListItems={tuneDetail.typedLearningListItems}
-        practiceDiaryEnabled={tuneDetail.practiceDiaryEnabled}
-        redirectTo={redirectTo}
         currentUserId={tuneDetail.user.id}
-        startLearning={startLearning}
-        addToLearningList={addToLearningList}
       />
     </main>
   )

@@ -25,7 +25,7 @@ test("tune detail has Info and Reference with legacy views redirected to Info", 
   assert.equal(getLegacyTuneDetailHash("overview"), "")
 })
 
-test("the tune identity, two views and Session Dock keep one action hierarchy", () => {
+test("the tune identity and two views use one header action menu", () => {
   const page = readFileSync(
     new URL("../app/library/[id]/page.tsx", import.meta.url),
     "utf8"
@@ -34,12 +34,8 @@ test("the tune identity, two views and Session Dock keep one action hierarchy", 
     new URL("../components/library/TuneDetailViewNav.tsx", import.meta.url),
     "utf8"
   )
-  const sessionDock = readFileSync(
-    new URL(
-      "../components/session-dock/TuneDetailSessionDock.tsx",
-      import.meta.url
-    ),
-    "utf8"
+  const headerActions = readFileSync(
+    new URL("../components/library/TuneDetailHeaderActions.tsx", import.meta.url), "utf8"
   )
 
   assert.match(page, /<TuneIdentity/)
@@ -47,7 +43,6 @@ test("the tune identity, two views and Session Dock keep one action hierarchy", 
   assert.match(page, /<InfoView/)
   assert.match(page, /activeView === "reference"/)
   assert.doesNotMatch(page, /<AboutView/)
-  assert.match(page, /resolveReferenceMediaSource/)
   assert.match(page, /redirect\(getReferencePracticeHref/)
   assert.doesNotMatch(page, /function ReferenceView/)
   assert.match(page, /typedReviewHistory/)
@@ -57,9 +52,10 @@ test("the tune identity, two views and Session Dock keep one action hierarchy", 
   assert.match(navigation, /label: "Info"/)
   assert.match(navigation, /label: "Reference"/)
   assert.doesNotMatch(navigation, /label: "About"/)
-  assert.match(sessionDock, /isInPractice/)
-  assert.match(sessionDock, /label: "Open Practice"/)
-  assert.match(sessionDock, /label: "Add to Practice"/)
+  assert.match(page, /<TuneDetailHeaderActions/)
+  assert.doesNotMatch(page, /TuneDetailSessionDock|PracticeProgress|Open Practice queue|PersonalPracticeSection|Review schedule|Last result/)
+  assert.match(headerActions, /<TuneDetailActionMenu/)
+  assert.match(headerActions, /currentUserRole=\{data.currentUserRole\}/)
 })
 
 test("Manage and route recovery expose permission-safe tune actions", () => {
@@ -71,7 +67,7 @@ test("Manage and route recovery expose permission-safe tune actions", () => {
     "utf8"
   )
   const pageOptions = readFileSync(
-    new URL("../components/library/TuneDetailPageOptions.tsx", import.meta.url),
+    new URL("../components/library/TuneDetailActionMenu.tsx", import.meta.url),
     "utf8"
   )
   const loading = readFileSync(
@@ -87,7 +83,7 @@ test("Manage and route recovery expose permission-safe tune actions", () => {
     "utf8"
   )
 
-  assert.match(pageOptions, />\s*Manage\s*</)
+  assert.match(pageOptions, /label: "Manage tune"/)
   assert.match(canonicalDetails, /Report possible duplicate/)
   assert.match(canonicalDetails, /Request correction/)
   assert.match(canonicalDetails, /Edit shared tune details/)
@@ -115,7 +111,7 @@ test("About exposes fill-once tune details inline with explicit save and cancel"
   assert.match(inlineDetails, /label="Save"/)
   assert.match(inlineDetails, />\s*Cancel\s*</)
   assert.match(inlineDetails, /value=\{draft\}/)
-  assert.match(inlineDetails, /Manage → Edit shared tune details/)
+  assert.match(inlineDetails, /Tune actions → Manage tune → Edit shared tune details/)
   assert.doesNotMatch(inlineDetails, /onBlur=/)
 })
 

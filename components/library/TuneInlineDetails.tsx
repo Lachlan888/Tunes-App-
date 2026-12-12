@@ -202,7 +202,7 @@ export default function TuneInlineDetails({
       </dl>
       {isModerator ? (
         <p className="mt-3 border-t border-hairline pt-3 text-xs leading-5 text-text-muted">
-          Need to correct a populated field? Use Manage → Edit shared tune details; corrections are logged.
+          Need to correct a populated field? Use Tune actions → Manage tune → Edit shared tune details; corrections are logged.
         </p>
       ) : null}
     </div>

@@ -1,25 +1,16 @@
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import type { ReactNode } from "react"
-import AddToListAction from "@/components/AddToListAction"
-import PendingLinkButton from "@/components/PendingLinkButton"
-import RemoveTuneButton from "@/components/RemoveTuneButton"
 import PieceCommentsSection from "@/components/library/PieceCommentsSection"
 import PieceLoreSection from "@/components/library/PieceLoreSection"
-import TuneCanonicalDetailsCard from "@/components/library/TuneCanonicalDetailsCard"
-import TuneDetailPageOptions from "@/components/library/TuneDetailPageOptions"
+import TuneDetailHeaderActions from "@/components/library/TuneDetailHeaderActions"
 import TuneInlineDetails from "@/components/library/TuneInlineDetails"
 import TuneDetailViewNav from "@/components/library/TuneDetailViewNav"
 import TunePrivateNotesSection from "@/components/library/TunePrivateNotesSection"
 import TunePracticeHistorySection from "@/components/practice-diary/TunePracticeHistorySection"
-import PracticeProgress from "@/components/practice/PracticeProgress"
-import TuneDetailSessionDock from "@/components/session-dock/TuneDetailSessionDock"
 import TuneIdentity from "@/components/tunes/TuneIdentity"
 import SectionHeader from "@/components/ui/SectionHeader"
-import StatusMark, { type StatusTone } from "@/components/ui/StatusMark"
-import { buttonStyles } from "@/components/ui/buttonStyles"
-import { addToLearningList } from "@/lib/actions/lists"
-import { startLearning } from "@/lib/actions/user-pieces"
+import StatusMark from "@/components/ui/StatusMark"
 import { upsertUserPieceNotes } from "@/lib/actions/user-piece-metadata"
 import type {
   AttributionPerson,
@@ -29,12 +20,10 @@ import type {
 import { loadTuneDetailData } from "@/lib/loaders/tune-detail"
 import {
   APP_TIME_ZONE,
-  formatReviewDueStatus,
   getReviewIntervalLabel,
 } from "@/lib/review"
 import {
   getReferencePracticeHref,
-  resolveReferenceMediaSource,
 } from "@/lib/tune-media"
 import {
   getSingleSearchParamValue,
@@ -162,20 +151,6 @@ function formatDate(value: string | null | undefined) {
   }).format(new Date(value))
 }
 
-function getOutcomeLabel(outcome: string | null | undefined) {
-  if (outcome === "failed" || outcome === "rough") return "Rough"
-  if (outcome === "shaky") return "Shaky"
-  if (outcome === "solid") return "Solid"
-  return outcome ? outcome.replaceAll("_", " ") : "No result yet"
-}
-
-function getOutcomeTone(outcome: string | null | undefined): StatusTone {
-  if (outcome === "failed" || outcome === "rough") return "rough"
-  if (outcome === "shaky") return "shaky"
-  if (outcome === "solid") return "solid"
-  return "neutral"
-}
-
 function DetailValue({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0 border-b border-hairline py-3 last:border-b-0">
@@ -233,35 +208,6 @@ function TuneAttributionSummary({ data }: { data: TuneDetailLoadedData }) {
   )
 }
 
-function TunePageOptions({ data, redirectTo }: { data: TuneDetailLoadedData; redirectTo: string }) {
-  const hasPersonalRelationship = Boolean(
-    data.typedUserPiece || data.typedUserKnownPiece || data.typedLearningListItems.length > 0
-  )
-
-  return (
-    <TuneDetailPageOptions triggerId={`tune-page-options-${data.pieceId}`}>
-      <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-text-muted">Organisation</p>
-        <div className="mt-3">
-          <AddToListAction piece={data.typedPiece} learningLists={data.typedLearningLists} learningListItems={data.typedLearningListItems} redirectTo={redirectTo} addToLearningList={addToLearningList} buttonClassName={buttonStyles.secondary} />
-        </div>
-        <div className="mt-5 border-t border-hairline pt-5">
-          <TuneCanonicalDetailsCard piece={data.typedPiece} redirectTo={redirectTo} styleOptions={data.styleOptions} composerProfile={data.composerProfile} composerProfileOptions={data.composerProfileOptions} currentUserRole={data.currentUserRole} variant="mobile" />
-        </div>
-        {hasPersonalRelationship ? (
-          <div className="mt-5 border-t border-action-destructive/35 pt-5">
-            <p className="text-sm font-semibold text-text-primary">Remove from my app</p>
-            <p className="mt-1 text-sm leading-6 text-text-muted">Removes your personal relationship, not the shared tune record.</p>
-            <div className="mt-3">
-              <RemoveTuneButton pieceId={data.pieceId} redirectTo={redirectTo} className={buttonStyles.destructiveSecondary} />
-            </div>
-          </div>
-        ) : null}
-      </div>
-    </TuneDetailPageOptions>
-  )
-}
-
 function TuneHeader({ data, aliases, redirectTo }: { data: TuneDetailLoadedData; aliases: string[]; redirectTo: string }) {
   const personalState = getPersonalState(data)
 
@@ -269,31 +215,9 @@ function TuneHeader({ data, aliases, redirectTo }: { data: TuneDetailLoadedData;
     <header className="border-b border-hairline pb-6">
       <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <TuneIdentity id={data.pieceId} title={data.typedPiece.title} alternateTitles={aliases.join("; ")} tuneType={data.typedPiece.type} style={data.typedPiece.style} tuneKey={data.typedPiece.key} personalState={personalState ? <StatusMark tone={personalState.tone}>{personalState.label}</StatusMark> : null} className="min-w-0 flex-1" headingLevel="h1" linkTitle={false} headingClassName="break-words font-sans text-4xl font-bold leading-[1.04] tracking-tight text-text-primary sm:text-5xl md:text-6xl" />
-        <TunePageOptions data={data} redirectTo={redirectTo} />
+        <TuneDetailHeaderActions data={data} redirectTo={redirectTo} referenceHref={getReferencePracticeHref(data.pieceId)} />
       </div>
     </header>
-  )
-}
-
-function PersonalPracticeSection({ data }: { data: TuneDetailLoadedData }) {
-  const latestReview = data.typedReviewHistory[0] ?? null
-
-  return (
-      <section className="py-6">
-        <SectionHeader title="Practice" />
-        <dl className="grid gap-x-6 md:grid-cols-2">
-          {data.typedUserPiece ? <DetailValue label="Review schedule">{formatReviewDueStatus(data.typedUserPiece.next_review_due)}</DetailValue> : null}
-          {latestReview ? <DetailValue label="Last result">
-            <span className="flex flex-wrap items-center gap-2"><StatusMark tone={getOutcomeTone(latestReview.outcome)}>{getOutcomeLabel(latestReview.outcome)}</StatusMark><span>{formatDate(latestReview.created_at)}</span></span>
-          </DetailValue> : null}
-        </dl>
-        {data.typedUserPiece ? (
-          <>
-            <PracticeProgress stage={data.typedUserPiece.stage} className="mt-5 border-t border-hairline pt-4" />
-            <PendingLinkButton href="/review" label="Open Practice queue" pendingLabel="Opening Practice..." className={`${buttonStyles.practice} mt-5`} />
-          </>
-        ) : null}
-      </section>
   )
 }
 
@@ -354,11 +278,9 @@ function CatalogueContext({ data, aliases }: { data: TuneDetailLoadedData; alias
 
 function InfoView({ data, aliases, redirectTo }: { data: TuneDetailLoadedData; aliases: string[]; redirectTo: string }) {
   const hasHistory = data.typedPracticeNotes.length > 0 || data.typedReviewHistory.length > 0
-  const hasPracticeSummary = Boolean(data.typedUserPiece || data.typedReviewHistory.length)
   return <div id="practice" className="min-w-0 space-y-4">
-    {hasPracticeSummary ? <PersonalPracticeSection data={data} /> : null}
     <div className={`grid gap-5 ${hasHistory ? "lg:grid-cols-2" : "max-w-prose"}`}>
-      <TunePrivateNotesSection pieceId={data.pieceId} redirectTo={redirectTo} userPieceMetadata={data.typedUserPieceMetadata} upsertUserPieceNotes={upsertUserPieceNotes} showTopRule={hasPracticeSummary} />
+      <TunePrivateNotesSection pieceId={data.pieceId} redirectTo={redirectTo} userPieceMetadata={data.typedUserPieceMetadata} upsertUserPieceNotes={upsertUserPieceNotes} showTopRule={false} />
       {hasHistory ? <TunePracticeHistorySection notes={data.typedPracticeNotes} reviews={data.typedReviewHistory} showStage={Boolean(data.typedUserPiece)} /> : null}
     </div>
     <CatalogueContext data={data} aliases={aliases} />
@@ -386,16 +308,12 @@ export default async function PiecePage({ params, searchParams }: PiecePageProps
 
   const redirectTo = getTuneDetailHref(tuneDetail.pieceId, activeView)
   const aliases = getAliases(tuneDetail)
-  const reference = resolveReferenceMediaSource(tuneDetail.tuneMediaBundle)
-  const referenceHref = getReferencePracticeHref(tuneDetail.pieceId, reference?.id)
-  const tuneDetailLabel = [tuneDetail.typedPiece.type, tuneDetail.typedPiece.style, tuneDetail.typedPiece.key ? `Key ${tuneDetail.typedPiece.key}` : null].filter(Boolean).join(" · ")
   const statusMessage = getTuneDetailStatusMessage({
     editRequest: getSingleSearchParamValue(resolvedSearchParams?.edit_request), commentReport: getSingleSearchParamValue(resolvedSearchParams?.comment_report), loreReport: getSingleSearchParamValue(resolvedSearchParams?.lore_report), lore: getSingleSearchParamValue(resolvedSearchParams?.lore), moderatorEdit: getSingleSearchParamValue(resolvedSearchParams?.moderator_edit), referenceUrl: getSingleSearchParamValue(resolvedSearchParams?.reference_url), preferredReference: getSingleSearchParamValue(resolvedSearchParams?.preferred_reference), mediaLink: getSingleSearchParamValue(resolvedSearchParams?.media_link), diary: getSingleSearchParamValue(resolvedSearchParams?.diary), loop: getSingleSearchParamValue(resolvedSearchParams?.loop), listAdd: getSingleSearchParamValue(resolvedSearchParams?.list_add), createTune: getSingleSearchParamValue(resolvedSearchParams?.create_tune),
   })
 
   return (
     <main className="mx-auto w-full max-w-[1500px] px-4 py-5 text-text-primary sm:px-6 sm:py-8">
-      <TuneDetailSessionDock pieceId={tuneDetail.pieceId} title={tuneDetail.typedPiece.title} detail={tuneDetailLabel || "Tune detail"} redirectTo={redirectTo} referenceHref={referenceHref} pageOptionsTriggerId={`tune-page-options-${tuneDetail.pieceId}`} isInPractice={Boolean(tuneDetail.typedUserPiece)} practiceStage={tuneDetail.typedUserPiece?.stage ?? null} isKnown={Boolean(tuneDetail.typedUserKnownPiece)} startPractice={startLearning} />
       <Link href="/library" className="inline-flex min-h-11 items-center text-sm font-semibold text-text-muted underline underline-offset-4 hover:text-text-primary">Back to Tunes</Link>
       {statusMessage ? <div className="mt-3 border-t border-hairline py-4 text-sm font-medium text-text-primary">{statusMessage}</div> : null}
       <div className="mt-3"><TuneHeader data={tuneDetail} aliases={aliases} redirectTo={redirectTo} /></div>
