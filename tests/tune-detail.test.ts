@@ -42,7 +42,7 @@ test("the tune identity and three views use one header action menu", () => {
   )
 
   assert.match(page, /<TuneIdentity/)
-  assert.match(page, /informant: "Source"/)
+  assert.match(page, /<PieceLoreSection/)
   assert.match(page, /<InfoView/)
   assert.match(page, /activeView === "reference"/)
   assert.doesNotMatch(page, /<AboutView/)
@@ -169,17 +169,17 @@ test("view-scoped loading keeps shared identity data stable", () => {
 })
 
 
-test("Info shows labelled tune fields and one visible lore and discussion area", () => {
+test("Info presents one details grid with comments directly below", () => {
   const page = readFileSync(new URL("../app/library/[id]/page.tsx", import.meta.url), "utf8")
   const inlineDetails = readFileSync(new URL("../components/library/TuneInlineDetails.tsx", import.meta.url), "utf8")
   const info = page.slice(page.indexOf("function CatalogueContext"), page.indexOf("function MyPracticeHistoryView"))
   assert.doesNotMatch(info, /Provenance|Confidence|Basis|Catalogue context|Community sources|Recent discussion|<details|<summary/)
-  assert.match(info, /value: entry.entry_text/)
-  assert.match(info, /sourceDetails=\{sourceDetails\}/)
+  assert.match(info, /<PieceLoreSection/)
+  assert.doesNotMatch(info, /mode="lore"/)
   assert.equal((info.match(/<PieceLoreSection/g) ?? []).length, 1)
   assert.equal((info.match(/<PieceCommentsSection/g) ?? []).length, 1)
   assert.ok(info.indexOf('<div id="community"') > info.indexOf("</TuneInlineDetails>"))
   assert.match(inlineDetails, /label: "Composer"/)
-  assert.match(inlineDetails, /sourceDetails.map/)
+  assert.doesNotMatch(inlineDetails, /sourceDetails.map/)
   assert.doesNotMatch(inlineDetails, /Need to correct a populated field|Missing shared details can be filled once/)
 })

@@ -148,19 +148,6 @@ function PublicListAppearances({ publicLists }: { publicLists: PublicTuneListSum
 }
 
 function CatalogueContext({ data }: { data: TuneDetailLoadedData }) {
-  const sourceLabels: Record<string, string> = {
-    informant: "Source",
-    collector: "Collector",
-    region: "Region",
-  }
-  const sourceDetails = data.typedPieceLoreEntries
-    .filter((entry) => Object.hasOwn(sourceLabels, entry.category))
-    .map((entry) => ({
-      id: entry.id,
-      label: sourceLabels[entry.category],
-      value: entry.entry_text,
-      contributor: data.profileMap[entry.user_id]?.displayName ?? null,
-    }))
   const composerDisplayValue = data.composerProfile
     ? data.composerProfile.display_name || data.composerProfile.username || data.typedPiece.composer
     : data.typedPiece.composer
@@ -169,7 +156,9 @@ function CatalogueContext({ data }: { data: TuneDetailLoadedData }) {
     <div className="space-y-5">
       <section id="catalogue" className="py-6">
         <TuneInlineDetails piece={data.typedPiece} styleOptions={data.styleOptions}
-          composerDisplayValue={composerDisplayValue} sourceDetails={sourceDetails}>
+          composerDisplayValue={composerDisplayValue}>
+          <PieceLoreSection pieceId={data.pieceId} loreEntries={data.typedPieceLoreEntries}
+            profileMap={data.profileMap} currentUserId={data.user.id} currentUserRole={data.currentUserRole} alternateTitles={data.typedPiece.alternate_titles} />
           <TuneAttributionSummary data={data} />
         </TuneInlineDetails>
         {data.typedPublicTuneLists.length > 0 ? (
@@ -179,9 +168,7 @@ function CatalogueContext({ data }: { data: TuneDetailLoadedData }) {
           </div>
         ) : null}
       </section>
-      <div id="community" className="grid gap-5 lg:grid-cols-2">
-        <PieceLoreSection pieceId={data.pieceId} loreEntries={data.typedPieceLoreEntries}
-          profileMap={data.profileMap} currentUserId={data.user.id} currentUserRole={data.currentUserRole} />
+      <div id="community">
         <PieceCommentsSection pieceId={data.pieceId} comments={data.typedPieceComments}
           profileMap={data.profileMap} currentUserId={data.user.id} />
       </div>

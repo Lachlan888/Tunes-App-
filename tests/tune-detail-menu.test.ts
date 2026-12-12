@@ -104,3 +104,37 @@ test("Mark practised submits formal reviews for active practice and diary checks
     assert.ok(inputs.some(input => input.name === (active ? "userPieceId" : "piece_id") && input.value === (active ? 7 : 42)))
   }
 })
+
+
+test("the tune information grid shows each entry once, includes missing fields and preserves permissions", () => {
+  const dependencies = {
+    "next/link": { default: "link" },
+    "@/components/SubmitButton": { default: "submit" },
+    "@/components/ui/buttonStyles": { buttonStyles: {} },
+    "@/lib/actions/piece-lore": {},
+  }
+  const entries = [
+    { id: 1, category: "region", entry_text: "Naarm", user_id: "other" },
+    { id: 2, category: "informant", entry_text: "Double Dole String Band", user_id: "other" },
+    { id: 3, category: "alternate_title", entry_text: "ACAB", user_id: "other" },
+    { id: 4, category: "story_folklore_note", entry_text: "A festival story", user_id: "other" },
+  ]
+  for (const role of ["user", "moderator", "admin"]) {
+    const render = component("components/library/PieceLoreSection.tsx", dependencies)
+    const tree = nodes(render({ pieceId: 42, loreEntries: entries, profileMap: {}, currentUserId: "me", currentUserRole: role, alternateTitles: "ACAB; Different title" }))
+    const paragraphs = tree.filter(node => node.type === "p").map(node => node.props.children)
+    for (const entry of entries) assert.equal(paragraphs.filter(text => text === entry.entry_text).length, 1)
+    assert.equal(tree.filter(node => node.type === "li" && node.props.children === "ACAB").length, 0)
+    assert.equal(tree.filter(node => node.type === "li" && node.props.children === "Different title").length, 1)
+    const fields = tree.filter(node => node.props.category && "hasValue" in node.props)
+    assert.equal(fields.length, 6)
+    assert.equal(fields.find(node => node.props.category === "collector")!.props.hasValue, false)
+    assert.equal(fields.find(node => node.props.category === "informant")!.props.hasValue, true)
+    const editButtons = tree.filter(node => node.type === "button" && node.props.children === "Edit")
+    const reports = tree.filter(node => node.type === "button" && node.props.children === "Report")
+    const deletes = tree.filter(node => node.type === "submit" && node.props.label === "Delete")
+    assert.equal(editButtons.length, role === "user" ? 0 : 4)
+    assert.equal(reports.length, role === "user" ? 4 : 0)
+    assert.equal(deletes.length, role === "user" ? 0 : 4)
+  }
+})

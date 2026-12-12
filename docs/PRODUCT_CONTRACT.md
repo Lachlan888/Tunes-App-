@@ -78,4 +78,4 @@ Three standalone buttons use the shared button styles: My practice history, Info
 
 Desktop navigation expands on hover or keyboard focus. The Pin menu control, icon and pinned state have been removed.
 
-Info presents Composer, Source, Collector and Region as labelled fields within Tune details. Omit the separate Provenance panel, inferred Confidence/Basis text, Catalogue context block, missing-creator copy and correction instructions. Keep actual creator and contribution credits when present. Sources & Lore and Comments render directly at the bottom of Info with their existing forms and permissions; they are never hidden behind a disclosure.
+Tune Info now uses one grid for all canonical fields, Sources & Lore metadata and folklore notes. Remove the separate Sources & Lore form and lists. Missing values open inline with Save/Cancel; multi-value fields also allow another contribution. Existing edit/report/delete permissions stay with each entry in the grid. Show initial tune type and alternate titles there, deduplicating aliases repeated in lore. Comments remain a single read-and-post section below the grid.

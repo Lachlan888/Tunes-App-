@@ -1,11 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { useActionState, useState } from "react"
 import SubmitButton from "@/components/SubmitButton"
 import { buttonStyles } from "@/components/ui/buttonStyles"
 import {
-  addPieceLoreEntry,
+  submitInlineLoreContribution,
+  type InlineLoreContributionState,
   deletePieceLoreEntry,
   reportPieceLoreEntry,
   updatePieceLoreEntry,
@@ -39,6 +40,7 @@ type PieceLoreSectionProps = {
   profileMap: Record<string, LoreAuthor>
   currentUserId: string
   currentUserRole: UserRole
+  alternateTitles?: string | null
 }
 
 type LoreModalMode =
@@ -66,8 +68,8 @@ const LORE_CATEGORY_OPTIONS: {
 
 const LORE_CATEGORY_LABELS: Record<PieceLoreCategory, string> = {
   region: "Region",
-  informant: "Sources",
-  collector: "Collectors",
+  informant: "Source",
+  collector: "Collector",
   alternate_title: "Alternate titles",
   tune_family: "Tune family",
   story_folklore_note: "Story / folklore notes",
@@ -85,7 +87,7 @@ function groupLoreEntries(entries: PieceLoreEntry[]) {
     category: category.value,
     label: LORE_CATEGORY_LABELS[category.value],
     entries: entries.filter((entry) => entry.category === category.value),
-  })).filter((group) => group.entries.length > 0)
+  }))
 }
 
 function ModalShell({
@@ -142,66 +144,70 @@ function AuthorLink({ author }: { author: LoreAuthor }) {
   )
 }
 
+function InlineLoreEditor({ pieceId, category, label, hasValue }: {
+  pieceId: number
+  category: PieceLoreCategory
+  label: string
+  hasValue: boolean
+}) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState("")
+  const [state, action, pending] = useActionState(
+    async (previous: InlineLoreContributionState, formData: FormData) => {
+      const result = await submitInlineLoreContribution(previous, formData)
+      if (result.status === "saved") { setDraft(""); setEditing(false) }
+      return result
+    },
+    { status: "idle", message: null } as InlineLoreContributionState
+  )
+  const fieldId = `tune-detail-${pieceId}-${category}`
+  if (!editing) return <button type="button" onClick={() => setEditing(true)}
+    className="min-h-11 rounded-control px-2 text-left text-sm font-semibold text-action-primary underline decoration-dotted underline-offset-4 focus-visible:outline-2">
+    {hasValue ? `Add another ${label.toLowerCase()}` : `Not recorded — add ${label.toLowerCase()}`}
+  </button>
+  return <form action={action} className="mt-2 space-y-2" aria-busy={pending}>
+    <input type="hidden" name="piece_id" value={pieceId} />
+    <input type="hidden" name="redirect_to" value={`/library/${pieceId}`} />
+    <input type="hidden" name="category" value={category} />
+    <label htmlFor={fieldId} className="sr-only">{label}</label>
+    {category === "story_folklore_note" ? <textarea id={fieldId} name="entry_text" rows={4}
+      className={inputClassName} value={draft} onChange={event => setDraft(event.target.value)} required autoFocus aria-describedby={state.message ? `${fieldId}-message` : undefined} />
+      : <input id={fieldId} name="entry_text" type="text" className={inputClassName} value={draft} onChange={event => setDraft(event.target.value)}
+        required autoFocus aria-describedby={state.message ? `${fieldId}-message` : undefined} />}
+    <div className="flex flex-wrap items-center gap-2">
+      <SubmitButton label="Save" pendingLabel="Saving…" disabled={!draft.trim()} className={buttonStyles.primary} />
+      <button type="button" disabled={pending} onClick={() => { setDraft(""); setEditing(false) }} className={buttonStyles.text}>Cancel</button>
+    </div>
+    {state.message ? <p id={`${fieldId}-message`} role="alert" className="text-sm text-action-destructive">{state.message}</p> : null}
+  </form>
+}
+
 export default function PieceLoreSection({
   pieceId,
   loreEntries,
   profileMap,
   currentUserId,
   currentUserRole,
+  alternateTitles,
 }: PieceLoreSectionProps) {
   const [modalMode, setModalMode] = useState<LoreModalMode>(null)
   const groupedLoreEntries = groupLoreEntries(loreEntries)
   const isModerator = canUseModeratorTools(currentUserRole)
+  const existingAliases = new Set(loreEntries.filter(entry => entry.category === "alternate_title")
+    .map(entry => entry.entry_text.trim().toLocaleLowerCase()))
+  const additionalAliases = Array.from(new Set((alternateTitles ?? "").split(/[;,|]/)
+    .map(value => value.trim()).filter(value => value && !existingAliases.has(value.toLocaleLowerCase()))))
 
   return (
-    <section className="w-full max-w-full border-t border-hairline py-6">
-      <div>
-        <h2 className="text-xl font-bold tracking-tight text-text-primary">
-          Sources &amp; Lore
-        </h2>
-
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Add background, source notes, alternate titles, regional notes,
-          tune-family links, or folklore.
-        </p>
-      </div>
-
-      <form action={addPieceLoreEntry} className="mt-5 space-y-3">
-        <input type="hidden" name="piece_id" value={pieceId} />
-        <input type="hidden" name="redirect_to" value={`/library/${pieceId}`} />
-
-        <select name="category" className={inputClassName} required>
-          {LORE_CATEGORY_OPTIONS.map((category) => (
-            <option key={category.value} value={category.value}>
-              {category.label}
-            </option>
-          ))}
-        </select>
-
-        <textarea
-          name="entry_text" aria-label="Tune lore"
-          rows={4}
-          placeholder="Add a source, alternate title, regional note, tune-family link, or bit of folklore"
-          className={inputClassName}
-          required
-        />
-
-        <SubmitButton
-          label="Add lore entry"
-          pendingLabel="Adding..."
-          className={buttonStyles.primary}
-        />
-      </form>
-
-      {groupedLoreEntries.length > 0 ? (
-        <div className="mt-8 space-y-7">
-          {groupedLoreEntries.map((group) => (
-            <section key={group.category}>
-              <h3 className="text-base font-semibold text-text-primary">
-                {group.label}
-              </h3>
-
-              <ul className="mt-3 divide-y divide-hairline border-y border-hairline">
+    <section className="min-w-0">
+      <div className="grid gap-x-6 md:grid-cols-2">
+        {groupedLoreEntries.map((group) => {
+          const aliases = group.category === "alternate_title" ? additionalAliases : []
+          const hasValue = group.entries.length > 0 || aliases.length > 0
+          const label = LORE_CATEGORY_OPTIONS.find(option => option.value === group.category)!.label
+          return <section key={group.category} className={`min-w-0 border-b border-hairline py-3 ${group.category === "story_folklore_note" ? "md:col-span-2" : ""}`}>
+            <h3 className="text-xs font-semibold text-text-muted">{group.label}</h3>
+            <ul className="divide-y divide-hairline">
                 {group.entries.map((entry) => {
                   const author = profileMap[entry.user_id] ?? {
                     displayName: "Unknown player",
@@ -214,15 +220,15 @@ export default function PieceLoreSection({
                   return (
                     <li
                       key={entry.id}
-                      className="py-4"
+                      className="py-2"
                     >
-                      <div className="flex items-start justify-between gap-4">
+                      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0">
                           <p className="whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
                             {entry.entry_text}
                           </p>
 
-                          <p className="mt-3 text-sm text-muted-foreground">
+                          <p className="mt-1 text-xs text-text-muted">
                             Added by <AuthorLink author={author} />
                           </p>
                         </div>
@@ -296,15 +302,12 @@ export default function PieceLoreSection({
                     </li>
                   )
                 })}
-              </ul>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <p className="mt-5 border-y border-hairline py-4 text-sm text-text-muted">
-          No sources or lore yet.
-        </p>
-      )}
+              {aliases.map(alias => <li key={alias} className="py-2 text-sm text-text-primary">{alias}</li>)}
+            </ul>
+            <InlineLoreEditor pieceId={pieceId} category={group.category} label={label} hasValue={hasValue} />
+          </section>
+        })}
+      </div>
 
       {modalMode?.type === "edit" ? (
         <ModalShell

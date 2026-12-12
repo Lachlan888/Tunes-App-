@@ -170,13 +170,11 @@ export default function TuneInlineDetails({
   piece,
   styleOptions,
   composerDisplayValue,
-  sourceDetails = [],
   children,
 }: {
   piece: Piece
   styleOptions: StyleOption[]
   composerDisplayValue?: string | null
-  sourceDetails?: Array<{ id: number; label: string; value: string; contributor: string | null }>
   children?: ReactNode
 }) {
   const details: InlineField[] = [
@@ -196,15 +194,11 @@ export default function TuneInlineDetails({
             <dd className="mt-1"><InlineEditor detail={detail} pieceId={piece.id} styleOptions={styleOptions} /></dd>
           </div>
         ))}
-        {sourceDetails.map((detail) => (
-          <div key={`source-${detail.id}`} className="min-w-0 border-b border-hairline py-3 last:border-b-0">
-            <dt className="text-xs font-semibold text-text-muted">{detail.label}</dt>
-            <dd className="mt-1 whitespace-pre-wrap break-words text-sm text-text-primary">
-              {detail.value}
-              {detail.contributor ? <p className="mt-1 text-xs text-text-muted">Added by {detail.contributor}</p> : null}
-            </dd>
-          </div>
-        ))}
+
+        {piece.type ? <div className="border-b border-hairline py-3 md:col-span-2">
+          <dt className="text-xs font-semibold text-text-muted">Type</dt>
+          <dd className="mt-1 text-sm text-text-primary">{piece.type}</dd>
+        </div> : null}
       </dl>
       {children}
     </div>

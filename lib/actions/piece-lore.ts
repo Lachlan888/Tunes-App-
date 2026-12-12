@@ -55,16 +55,19 @@ function cleanRedirectTo(
   return raw
 }
 
-export async function addPieceLoreEntry(formData: FormData) {
+export type InlineLoreContributionState = {
+  status: "idle" | "saved" | "rejected"
+  message: string | null
+}
+
+async function savePieceLoreEntry(formData: FormData): Promise<InlineLoreContributionState> {
   const supabase = await createClient()
 
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!user) {
-    return
-  }
+  if (!user) return { status: "rejected", message: "Sign in to add a tune detail." }
 
   const pieceId = Number(formData.get("piece_id"))
   const redirectTo = cleanRedirectTo(
@@ -74,17 +77,11 @@ export async function addPieceLoreEntry(formData: FormData) {
   const category = formData.get("category")?.toString() || ""
   const entryText = formData.get("entry_text")?.toString().trim() || ""
 
-  if (!pieceId || Number.isNaN(pieceId)) {
-    return
-  }
+  if (!Number.isInteger(pieceId) || pieceId <= 0) return { status: "rejected", message: "This tune could not be identified." }
 
-  if (!isValidLoreCategory(category)) {
-    return
-  }
+  if (!isValidLoreCategory(category)) return { status: "rejected", message: "Choose a valid tune detail." }
 
-  if (!entryText) {
-    return
-  }
+  if (!entryText) return { status: "rejected", message: "Enter a value before saving." }
 
   const { data: insertedLoreEntry, error } = await supabase
     .from("piece_lore_entries")
@@ -99,13 +96,30 @@ export async function addPieceLoreEntry(formData: FormData) {
 
   if (error || !insertedLoreEntry) {
     console.error("Error adding piece lore entry:", error)
-    return
+    return { status: "rejected", message: "Could not save this detail. Please try again." }
   }
 
   await recordPieceLoreAddedEvent(user.id, pieceId, insertedLoreEntry.id)
 
   revalidatePath(`/library/${pieceId}`)
   revalidatePath(redirectTo)
+  return { status: "saved", message: null }
+}
+
+export async function addPieceLoreEntry(formData: FormData) {
+  await savePieceLoreEntry(formData)
+}
+
+export async function submitInlineLoreContribution(
+  _previous: InlineLoreContributionState,
+  formData: FormData
+): Promise<InlineLoreContributionState> {
+  try {
+    return await savePieceLoreEntry(formData)
+  } catch (error) {
+    console.error("Error saving inline tune detail:", error)
+    return { status: "rejected", message: "Could not save this detail. Please try again." }
+  }
 }
 
 export async function updatePieceLoreEntry(formData: FormData) {
